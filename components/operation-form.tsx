@@ -15,10 +15,12 @@ interface OperationFormProps {
   /** Начальные значения: пустые для новой операции, из базы — для изменения. */
   initial: { amount: string; type: OperationType; category: string; date: string; comment: string };
   submitLabel: string;
+  /** Куда ведёт «Отмена»: в форме изменения — в месяц операции, по умолчанию — на главный. */
+  cancelHref?: string;
 }
 
 /** Форма операции. Проверяет поля в браузере, server action проверяет их ещё раз, база — третий раз. */
-export function OperationForm({ action, categories, initial, submitLabel }: OperationFormProps) {
+export function OperationForm({ action, categories, initial, submitLabel, cancelHref = "/" }: OperationFormProps) {
   const [state, formAction, pending] = useActionState(action, {});
   const [clientErrors, setClientErrors] = useState<FieldErrors | null>(null);
   const values = { ...initial, ...state.values };
@@ -134,7 +136,7 @@ export function OperationForm({ action, categories, initial, submitLabel }: Oper
 
       <div className="flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">
         <Button asChild variant="outline">
-          <Link href="/">Отмена</Link>
+          <Link href={cancelHref}>Отмена</Link>
         </Button>
         <Button type="submit" disabled={pending}>
           {pending ? "Сохраняем…" : submitLabel}

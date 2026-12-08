@@ -26,7 +26,7 @@ interface OperationRow {
   categories: { name: string } | null;
 }
 
-const SELECT = "id, amount_kopecks, type, category_id, date, comment, categories(name)";
+const SELECT = "id, amount_kopecks, type, category_id, date, note, categories(name)";
 
 function toOperation(row: OperationRow): StoredOperation {
   return {

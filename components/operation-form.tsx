@@ -1,155 +1,171 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useActionState, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { formatSignedAmount, parseRubToKopecks, type Operation } from "@/lib/money";
-
-export type FormState = "idle" | "error" | "success";
-
-const categories = ["Продукты", "Транспорт", "Жильё", "Кафе", "Зарплата", "Подработка", "Другое"];
+import type { OperationFormState } from "@/app/operations/actions";
+import type { OperationType } from "@/lib/money";
+import { validateOperation, type FieldErrors } from "@/lib/operation-input";
+import type { Category } from "@/lib/operations";
 
 interface OperationFormProps {
-  /** Состояние отправки из адреса: ?state=error|success. */
-  state: FormState;
-  /** Что сохранили — показывается в состоянии успеха. */
-  saved: Operation;
+  /** Server action: создание или изменение. */
+  action: (prev: OperationFormState, formData: FormData) => Promise<OperationFormState>;
+  categories: Category[];
+  /** Начальные значения: пустые для новой операции, из базы — для изменения. */
+  initial: { amount: string; type: OperationType; category: string; date: string; comment: string };
+  submitLabel: string;
 }
 
-/** Форма «Новая операция». На моках: сохранение не уходит на сервер, а показывает результат. */
-export function OperationForm({ state, saved }: OperationFormProps) {
-  const router = useRouter();
-  const [amountError, setAmountError] = useState<string | null>(null);
+/** Форма операции. Проверяет поля в браузере, server action проверяет их ещё раз, база — третий раз. */
+export function OperationForm({ action, categories, initial, submitLabel }: OperationFormProps) {
+  const [state, formAction, pending] = useActionState(action, {});
+  const [clientErrors, setClientErrors] = useState<FieldErrors | null>(null);
+  const values = { ...initial, ...state.values };
+  const [type, setType] = useState<OperationType>(values.type === "income" ? "income" : "expense");
+  const errors = clientErrors ?? state.fieldErrors ?? {};
+  const options = categories.filter((c) => c.kind === type);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const kopecks = parseRubToKopecks(String(data.get("amount") ?? ""));
-    if (kopecks === null) {
-      setAmountError("Введите сумму больше нуля, например 1 500 или 249,90");
+    const checked = validateOperation({
+      amount: String(data.get("amount") ?? ""),
+      type: String(data.get("type") ?? ""),
+      categoryId: String(data.get("category") ?? ""),
+      date: String(data.get("date") ?? ""),
+      comment: String(data.get("comment") ?? ""),
+    });
+    if (checked.errors) {
+      event.preventDefault();
+      setClientErrors(checked.errors);
       return;
     }
-    setAmountError(null);
-    const params = new URLSearchParams({
-      state: "success",
-      amount: String(kopecks),
-      type: String(data.get("type")),
-      category: String(data.get("category")),
-    });
-    router.push(`/operations/new?${params.toString()}`);
-  }
-
-  if (state === "success") {
-    return <SuccessMessage saved={saved} />;
+    setClientErrors(null);
   }
 
   return (
     <form
+      action={formAction}
       onSubmit={handleSubmit}
       noValidate
       className="flex flex-col gap-6 rounded-card border border-line bg-surface p-4 shadow-card sm:p-6"
     >
-      {state === "error" && (
+      {state.serverError && (
         <div role="alert" className="rounded-control border border-danger p-4">
           <p className="text-body font-semibold text-danger">Не удалось сохранить операцию</p>
-          <p className="mt-1 text-caption text-secondary">
-            Данные формы на месте. Проверьте интернет и нажмите «Сохранить» ещё раз.
-          </p>
+          <p className="mt-1 text-caption text-secondary">{state.serverError}</p>
         </div>
       )}
 
       <fieldset className="flex flex-col gap-2">
         <legend className="text-caption text-secondary">Тип</legend>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <label className="flex cursor-pointer items-center gap-2 rounded-control border border-line p-4 text-body has-[:checked]:border-primary has-[:checked]:bg-muted">
-            <input type="radio" name="type" value="expense" defaultChecked className="w-auto" />
-            Расход
-          </label>
-          <label className="flex cursor-pointer items-center gap-2 rounded-control border border-line p-4 text-body has-[:checked]:border-primary has-[:checked]:bg-muted">
-            <input type="radio" name="type" value="income" className="w-auto" />
-            Доход
-          </label>
+          {(["expense", "income"] as const).map((kind) => (
+            <label
+              key={kind}
+              className="flex cursor-pointer items-center gap-2 rounded-control border border-line p-4 text-body has-[:checked]:border-primary has-[:checked]:bg-muted"
+            >
+              <input
+                type="radio"
+                name="type"
+                value={kind}
+                checked={type === kind}
+                onChange={() => setType(kind)}
+              />
+              {kind === "expense" ? "Расход" : "Доход"}
+            </label>
+          ))}
         </div>
       </fieldset>
 
-      <div className="flex flex-col gap-2">
-        <label htmlFor="amount" className="text-caption text-secondary">
-          Сумма, ₽
-        </label>
+      <Field id="amount" label="Сумма, ₽" error={errors.amount}>
         <input
           id="amount"
           name="amount"
           inputMode="decimal"
           autoComplete="off"
           placeholder="1 500,00"
-          aria-invalid={amountError ? true : undefined}
-          aria-describedby={amountError ? "amount-error" : undefined}
+          defaultValue={values.amount}
+          aria-invalid={errors.amount ? true : undefined}
+          aria-describedby={errors.amount ? "amount-error" : undefined}
           className="text-body aria-[invalid=true]:border-danger"
         />
-        {amountError && (
-          <p id="amount-error" className="text-caption text-danger">
-            {amountError}
-          </p>
-        )}
-      </div>
+      </Field>
 
       <div className="grid gap-6 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="category" className="text-caption text-secondary">
-            Категория
-          </label>
-          <select id="category" name="category" defaultValue="Продукты" className="text-body">
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
+        <Field id="category" label="Категория" error={errors.category}>
+          <select
+            id="category"
+            name="category"
+            key={type}
+            defaultValue={options.some((c) => c.id === values.category) ? values.category : options[0]?.id}
+            aria-invalid={errors.category ? true : undefined}
+            className="text-body aria-[invalid=true]:border-danger"
+          >
+            {options.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
             ))}
           </select>
-        </div>
-        <div className="flex flex-col gap-2">
-          <label htmlFor="date" className="text-caption text-secondary">
-            Дата
-          </label>
-          <input id="date" name="date" type="date" defaultValue="2026-11-15" className="text-body" />
-        </div>
+        </Field>
+        <Field id="date" label="Дата" error={errors.date}>
+          <input
+            id="date"
+            name="date"
+            type="date"
+            defaultValue={values.date}
+            aria-invalid={errors.date ? true : undefined}
+            className="text-body aria-[invalid=true]:border-danger"
+          />
+        </Field>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <label htmlFor="comment" className="text-caption text-secondary">
-          Комментарий <span className="text-secondary">(необязательно)</span>
-        </label>
-        <input id="comment" name="comment" placeholder="Например, Пятёрочка, молоко" className="text-body" />
-      </div>
+      <Field id="comment" label="Комментарий (необязательно)" error={errors.comment}>
+        <input
+          id="comment"
+          name="comment"
+          placeholder="Например, Пятёрочка, молоко"
+          defaultValue={values.comment}
+          aria-invalid={errors.comment ? true : undefined}
+          className="text-body aria-[invalid=true]:border-danger"
+        />
+      </Field>
 
       <div className="flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">
         <Button asChild variant="outline">
           <Link href="/">Отмена</Link>
         </Button>
-        <Button type="submit">Сохранить</Button>
+        <Button type="submit" disabled={pending}>
+          {pending ? "Сохраняем…" : submitLabel}
+        </Button>
       </div>
     </form>
   );
 }
 
-function SuccessMessage({ saved }: { saved: Operation }) {
+function Field({
+  id,
+  label,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div
-      role="status"
-      className="flex flex-col items-center gap-4 rounded-card border border-line bg-surface p-6 text-center shadow-card"
-    >
-      <div className="flex flex-col gap-1">
-        <p className="text-body font-semibold text-success">Операция добавлена</p>
-        <p className="text-caption text-secondary">
-          {saved.category} · {formatSignedAmount(saved)} — уже в итоге за ноябрь
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-caption text-secondary">
+        {label}
+      </label>
+      {children}
+      {error && (
+        <p id={`${id}-error`} className="text-caption text-danger">
+          {error}
         </p>
-      </div>
-      <div className="flex w-full flex-col gap-4 sm:w-auto sm:flex-row">
-        <Button asChild>
-          <Link href="/">К операциям</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/operations/new">Добавить ещё</Link>
-        </Button>
-      </div>
+      )}
     </div>
   );
 }

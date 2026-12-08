@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatSignedAmount, type Operation } from "@/lib/money";
 
 const dateFormatter = new Intl.DateTimeFormat("ru-RU", {
@@ -8,13 +9,15 @@ const dateFormatter = new Intl.DateTimeFormat("ru-RU", {
 
 interface OperationRowProps {
   operation: Operation;
+  /** Если задан — строка ведёт на изменение операции. */
+  href?: string;
 }
 
 /** Строка списка: категория, дата с комментарием и сумма со знаком. */
-export function OperationRow({ operation }: OperationRowProps) {
+export function OperationRow({ operation, href }: OperationRowProps) {
   const isIncome = operation.type === "income";
-  return (
-    <li className="flex items-center justify-between gap-4 p-4">
+  const content = (
+    <>
       <div className="min-w-0">
         <p className="truncate text-body font-semibold">{operation.category}</p>
         <p className="truncate text-caption text-secondary">
@@ -31,6 +34,21 @@ export function OperationRow({ operation }: OperationRowProps) {
       >
         {formatSignedAmount(operation)}
       </p>
+    </>
+  );
+  return (
+    <li>
+      {href ? (
+        <Link
+          href={href}
+          aria-label={`Изменить: ${operation.category}, ${formatSignedAmount(operation)}`}
+          className="flex items-center justify-between gap-4 p-4 hover:bg-muted"
+        >
+          {content}
+        </Link>
+      ) : (
+        <div className="flex items-center justify-between gap-4 p-4">{content}</div>
+      )}
     </li>
   );
 }

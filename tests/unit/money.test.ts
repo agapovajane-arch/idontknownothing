@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  formatKopecksForInput,
   formatRub,
   expensesByCategory,
   formatSignedAmount,
@@ -51,4 +52,10 @@ test("expensesByCategory группирует расходы и считает �
   const rows = expensesByCategory(mockOperations);
   expect(rows.map((r) => r.category)).toEqual(["Жильё", "Продукты", "Кафе", "Транспорт"]);
   expect(rows[0]).toEqual({ category: "Жильё", kopecks: 3000000, percent: 90 });
+});
+
+test("formatKopecksForInput и parseRubToKopecks взаимно обратны", () => {
+  expect(formatKopecksForInput(124990)).toBe("1249,90");
+  expect(parseRubToKopecks(formatKopecksForInput(124990))).toBe(124990);
+  expect(formatKopecksForInput(6500)).toBe("65,00");
 });

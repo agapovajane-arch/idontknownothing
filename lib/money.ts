@@ -94,3 +94,10 @@ export function expensesByCategory(operations: Operation[]): CategoryTotal[] {
     }))
     .sort((a, b) => b.kopecks - a.kopecks);
 }
+
+/** Копейки в строку для поля ввода: 124990 → «1249,90». Обратная к parseRubToKopecks. */
+export function formatKopecksForInput(kopecks: number): string {
+  const rubles = Math.trunc(kopecks / 100);
+  const rest = kopecks % 100;
+  return `${rubles},${String(rest).padStart(2, "0")}`;
+}

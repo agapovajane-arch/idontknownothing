@@ -1,25 +1,41 @@
 import Link from "next/link";
+import { signOut } from "@/app/login/actions";
+import type { CurrentUser } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
-export type AppSection = "operations" | "summary" | "new";
+export type AppSection = "operations" | "summary" | "new" | "admin";
 
 interface AppHeaderProps {
   current: AppSection;
+  user: CurrentUser;
 }
 
-const links: { href: string; label: string; section: AppSection }[] = [
-  { href: "/", label: "Операции", section: "operations" },
-  { href: "/summary", label: "Сводка", section: "summary" },
-];
+export function AppHeader({ current, user }: AppHeaderProps) {
+  const links: { href: string; label: string; section: AppSection }[] = [
+    { href: "/", label: "Операции", section: "operations" },
+    { href: "/summary", label: "Сводка", section: "summary" },
+  ];
+  // Ссылку видит только администратор, но доступ проверяет база: admin_user_stats() и RLS.
+  if (user.role === "admin") links.push({ href: "/admin", label: "Админка", section: "admin" });
 
-export function AppHeader({ current }: AppHeaderProps) {
   return (
     <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 sm:px-6">
         <Link href="/" className="text-title font-semibold text-primary">
           Копилка
         </Link>
-        <nav aria-label="Разделы" className="flex gap-4 sm:gap-6">
+        <div className="flex min-w-0 items-center gap-4 sm:order-last">
+          <p className="min-w-0 truncate text-caption text-secondary" title={user.email}>
+            {user.email}
+            {user.role === "admin" ? " · администратор" : ""}
+          </p>
+          <form action={signOut}>
+            <button type="submit" className="text-body text-secondary underline underline-offset-4 hover:text-ink">
+              Выйти
+            </button>
+          </form>
+        </div>
+        <nav aria-label="Разделы" className="flex w-full gap-4 sm:w-auto sm:gap-6">
           {links.map((link) => (
             <Link
               key={link.href}

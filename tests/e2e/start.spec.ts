@@ -1,17 +1,19 @@
 import { test, expect } from "@playwright/test";
-test("главный экран и запрос к серверу доступны без ключей", async ({
-  page,
-}) => {
+
+test("без входа главная ведёт на экран входа", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Операции" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { name: "Вход" })).toBeVisible();
+});
+
+test("серверный маршрут доступен без ключей", async ({ page }) => {
   await page.goto("/api/health");
   await expect(page.locator("body")).toContainText('"ok":true');
 });
 
-test("состояние ошибки включается параметром адреса", async ({ page }) => {
-  await page.goto("/?state=error");
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Не удалось загрузить операции" }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Повторить" })).toBeVisible();
+test("форма входа проверяет поля до запроса к серверу", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Войти" }).click();
+  await expect(page.getByText("Введите email в виде name@example.com")).toBeVisible();
+  await expect(page.getByText("Пароль — не меньше 8 символов")).toBeVisible();
 });

@@ -51,6 +51,7 @@ export default async function EditOperationPage({ params }: { params: Promise<{ 
                   comment: operation.data.comment ?? "",
                 }}
                 submitLabel="Сохранить изменения"
+                cancelHref={`/?month=${operation.data.date.slice(0, 7)}`}
               />
               <DeleteOperation action={deleteOperation.bind(null, id)} />
             </div>

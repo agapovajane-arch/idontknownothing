@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   formatRub,
+  expensesByCategory,
   formatSignedAmount,
   parseRubToKopecks,
   sortByDateDesc,
@@ -44,4 +45,10 @@ test("parseRubToKopecks читает рубли с копейками без д�
   expect(parseRubToKopecks("abc")).toBeNull();
   expect(parseRubToKopecks("0")).toBeNull();
   expect(parseRubToKopecks("1,234")).toBeNull();
+});
+
+test("expensesByCategory группирует расходы и считает доли", () => {
+  const rows = expensesByCategory(mockOperations);
+  expect(rows.map((r) => r.category)).toEqual(["Жильё", "Продукты", "Кафе", "Транспорт"]);
+  expect(rows[0]).toEqual({ category: "Жильё", kopecks: 3000000, percent: 90 });
 });

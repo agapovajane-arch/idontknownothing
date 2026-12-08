@@ -70,3 +70,27 @@ export function parseRubToKopecks(input: string): number | null {
 export function sortByDateDesc(operations: Operation[]): Operation[] {
   return [...operations].sort((a, b) => b.date.localeCompare(a.date));
 }
+
+export interface CategoryTotal {
+  category: string;
+  kopecks: number;
+  /** Доля от всех расходов, целые проценты. */
+  percent: number;
+}
+
+/** Расходы по категориям, от большей суммы к меньшей. */
+export function expensesByCategory(operations: Operation[]): CategoryTotal[] {
+  const totals = new Map<string, number>();
+  for (const operation of operations) {
+    if (operation.type !== "expense") continue;
+    totals.set(operation.category, (totals.get(operation.category) ?? 0) + operation.amountKopecks);
+  }
+  const all = [...totals.values()].reduce((sum, value) => sum + value, 0);
+  return [...totals.entries()]
+    .map(([category, kopecks]) => ({
+      category,
+      kopecks,
+      percent: all === 0 ? 0 : Math.round((kopecks * 100) / all),
+    }))
+    .sort((a, b) => b.kopecks - a.kopecks);
+}

@@ -1,4 +1,10 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+
+// Локально тестовый аккаунт и ключи Supabase берутся из .env.local (встроенный в Node загрузчик,
+// без пакета dotenv); в CI те же переменные приходят из Secrets репозитория.
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,

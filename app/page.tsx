@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CourseCard } from "@/components/course-card";
 import { Button } from "@/components/ui/button";
 export default function Home() {
@@ -6,11 +7,15 @@ export default function Home() {
       <p className="text-caption font-semibold text-primary">
         ТЕХНИЧЕСКАЯ ГРАМОТНОСТЬ · СТАРТОВЫЙ ПРОЕКТ
       </p>
-      <h1 className="mt-5 text-display font-semibold">Мой цифровой продукт</h1>
+      <h1 className="mt-5 text-display font-semibold">Копилка</h1>
       <p className="mt-5 max-w-2xl text-body text-secondary">
-        Проект запущен. Здесь появится ваш продукт: начните с идеи, прочитайте
-        структуру и измените заголовок руками.
+        Трекер доходов и расходов: сколько пришло, сколько ушло и на что.
       </p>
+      <div className="mt-6">
+        <Button asChild>
+          <Link href="/operations">Операции</Link>
+        </Button>
+      </div>
       <section
         className="mt-10 grid gap-5 sm:grid-cols-2"
         aria-label="Примеры компонентов"

@@ -52,6 +52,21 @@ export function summarize(operations: Operation[]): MonthSummary {
   };
 }
 
+/**
+ * Разбирает ввод пользователя «1 500,5» или «1500.50» в копейки (150050).
+ * Без parseFloat: целая и дробная части читаются отдельно как целые числа.
+ * Возвращает null, если ввод не сумма или сумма не больше нуля.
+ */
+export function parseRubToKopecks(input: string): number | null {
+  const cleaned = input.replace(/[\s ₽]/g, "");
+  const match = /^(\d{1,9})(?:[.,](\d{1,2}))?$/.exec(cleaned);
+  if (!match) return null;
+  const rubles = Number.parseInt(match[1], 10);
+  const kopecks = match[2] ? Number.parseInt(match[2].padEnd(2, "0"), 10) : 0;
+  const total = rubles * 100 + kopecks;
+  return total > 0 ? total : null;
+}
+
 export function sortByDateDesc(operations: Operation[]): Operation[] {
   return [...operations].sort((a, b) => b.date.localeCompare(a.date));
 }

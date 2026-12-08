@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   formatRub,
   formatSignedAmount,
+  parseRubToKopecks,
   sortByDateDesc,
   summarize,
 } from "@/lib/money";
@@ -34,4 +35,13 @@ test("операции идут от новых к старым", () => {
   const ids = sortByDateDesc(mockOperations).map((o) => o.id);
   expect(ids[0]).toBe("op-6");
   expect(ids.at(-1)).toBe("op-1");
+});
+
+test("parseRubToKopecks читает рубли с копейками без дробных чисел", () => {
+  expect(parseRubToKopecks("1 500,5")).toBe(150050);
+  expect(parseRubToKopecks("65")).toBe(6500);
+  expect(parseRubToKopecks("0,1")).toBe(10);
+  expect(parseRubToKopecks("abc")).toBeNull();
+  expect(parseRubToKopecks("0")).toBeNull();
+  expect(parseRubToKopecks("1,234")).toBeNull();
 });

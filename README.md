@@ -10,6 +10,31 @@ npm ci
 npm run dev
 ```
 
+### Запуск этого репозитория с нуля (проверено на macOS)
+Нужны git и **Node 24** — версия записана в `.nvmrc`, а `package.json` требует `>=24 <25`. Проверить: `node -v` должен показать `v24.x.x`.
+
+Если стоит другая версия Node, поставьте 24 через nvm (https://github.com/nvm-sh/nvm) и включите её в папке проекта:
+
+```text
+nvm install
+nvm use
+```
+
+На Node 26 проект тоже собирается и запускается, но `npm ci` пишет предупреждение `EBADENGINE`, его можно игнорировать.
+
+Команды запуска:
+
+```text
+git clone https://github.com/agapovajane-arch/idontknownothing.git
+cd idontknownothing
+npm ci
+npm run dev
+```
+
+Откройте http://localhost:3000. Файл `.env.local` для запуска не нужен: база и ключи понадобятся только с пары 5. Если порт 3000 занят, Next.js сам предложит 3001 — адрес будет в терминале.
+
+После `npm run build` git может показать изменённый `next-env.d.ts` — это служебный файл Next.js, его не коммитят: `git checkout next-env.d.ts`.
+
 Откройте адрес из терминала (обычно http://localhost:3000). PowerShell: при блокировке npm.ps1 используйте npm.cmd. Для Git откройте второй терминал. Измените заголовок в app/page.tsx и цвет --color-primary в app/globals.css руками.
 
 ## Проверки

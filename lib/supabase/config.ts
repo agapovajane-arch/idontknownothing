@@ -10,7 +10,11 @@
 export function supabaseConfig(): { url: string; key: string } | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return null;
+  if (!url || !key) {
+    const missing = [!url && "NEXT_PUBLIC_SUPABASE_URL", !key && "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"].filter(Boolean);
+    console.error(`[kopilka] supabaseConfig failed: не заданы ${missing.join(", ")}. Добавьте их в Vercel → Settings → Environment Variables (Production и Preview) и сделайте Redeploy.`);
+    return null;
+  }
 
   const problems = [
     !isHttpsUrl(url) && "NEXT_PUBLIC_SUPABASE_URL не похож на адрес вида https://<проект>.supabase.co",

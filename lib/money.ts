@@ -17,10 +17,19 @@ export interface MonthSummary {
   balanceKopecks: number;
 }
 
+const rubFormatter = new Intl.NumberFormat("ru-RU", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
 /** Переводит копейки в строку рублей только для вывода: 150050 → «1 500,50 ₽». */
 export function formatRub(kopecks: number): string {
-  return `${(kopecks / 100).toFixed(2).replace(".", ",")} ₽`;
+  const sign = kopecks < 0 ? "−" : "";
+  const abs = Math.abs(kopecks);
+  const rubles = Math.trunc(abs / 100);
+  const rest = abs % 100;
+  const [whole] = rubFormatter.format(rubles).split(",");
+  return `${sign}${whole},${String(rest).padStart(2, "0")} ₽`;
 }
 
 /** Сумма операции со знаком для списка: доход «+», расход «−». */

@@ -1,45 +1,73 @@
 import Link from "next/link";
-import { CourseCard } from "@/components/course-card";
+import { AppHeader } from "@/components/app-header";
+import { MonthTotals } from "@/components/month-totals";
+import { OperationRow } from "@/components/operation-row";
+import { SkeletonList, StateMessage } from "@/components/states";
 import { Button } from "@/components/ui/button";
-export default function Home() {
+import { mockOperations } from "@/lib/mock-operations";
+import { sortByDateDesc, summarize } from "@/lib/money";
+import { readDataState } from "@/lib/screen-state";
+
+/** Главный экран «Операции». Состояние: ?state=loading|empty|error, иначе успех. */
+export default async function OperationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const state = readDataState((await searchParams).state);
+  const operations = state === "success" ? sortByDateDesc(mockOperations) : [];
+
   return (
-    <main className="mx-auto max-w-5xl px-5 py-12">
-      <p className="text-caption font-semibold text-primary">
-        ТЕХНИЧЕСКАЯ ГРАМОТНОСТЬ · СТАРТОВЫЙ ПРОЕКТ
-      </p>
-      <h1 className="mt-5 text-display font-semibold">Копилка</h1>
-      <p className="mt-5 max-w-2xl text-body text-secondary">
-        Трекер доходов и расходов: сколько пришло, сколько ушло и на что.
-      </p>
-      <div className="mt-6">
-        <Button asChild>
-          <Link href="/operations">Операции</Link>
-        </Button>
-      </div>
-      <section
-        className="mt-10 grid gap-5 sm:grid-cols-2"
-        aria-label="Примеры компонентов"
-      >
-        <CourseCard
-          title="Компонент с props"
-          caption="Найдите title, caption, available и compact в исходнике."
-        />
-        <CourseCard
-          title="Другой вариант"
-          caption="Вариант карточки без доступных мест."
-          available={false}
-          compact
-        />
-      </section>
-      <div className="mt-8">
-        <Button asChild>
-          <a href="/api/health">Проверить серверный маршрут</a>
-        </Button>
-      </div>
-      <p className="mt-8 text-caption text-secondary">
-        Для первого запуска база и ключ модели не нужны. PRODUCT.md, CLAUDE.md и
-        DECISIONS.md заполняются на занятиях.
-      </p>
-    </main>
+    <>
+      <AppHeader current="operations" />
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-display font-semibold">Операции</h1>
+            <p className="mt-1 text-body text-secondary">Ноябрь 2026</p>
+          </div>
+          <Button asChild>
+            <Link href="/operations/new">Добавить операцию</Link>
+          </Button>
+        </div>
+
+        <div className="mt-8">
+          {state === "loading" && <SkeletonList rows={5} label="Загружаем операции" />}
+
+          {state === "empty" && (
+            <StateMessage
+              title="В ноябре операций пока нет"
+              hint="Добавьте первую покупку или поступление — итог месяца посчитается сам."
+              actionLabel="Добавить операцию"
+              actionHref="/operations/new"
+            />
+          )}
+
+          {state === "error" && (
+            <StateMessage
+              tone="error"
+              title="Не удалось загрузить операции"
+              hint="Проверьте интернет и попробуйте ещё раз — сохранённые операции не пропали."
+              actionLabel="Повторить"
+              actionHref="/"
+            />
+          )}
+
+          {state === "success" && (
+            <div className="flex flex-col gap-8">
+              <MonthTotals summary={summarize(operations)} />
+              <ul
+                aria-label="Список операций"
+                className="divide-y divide-line rounded-card border border-line bg-surface shadow-card"
+              >
+                {operations.map((operation) => (
+                  <OperationRow key={operation.id} operation={operation} />
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </main>
+    </>
   );
 }

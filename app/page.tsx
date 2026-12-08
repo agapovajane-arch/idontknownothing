@@ -54,7 +54,7 @@ export default async function OperationsPage({
           )}
 
           {state === "success" && (
-            <div className="flex flex-col gap-8">
+            <div className="flex flex-col gap-6">
               <MonthTotals summary={summarize(operations)} />
               <ul
                 aria-label="Список операций"

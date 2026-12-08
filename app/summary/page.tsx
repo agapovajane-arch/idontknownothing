@@ -56,7 +56,7 @@ export default async function SummaryPage({
                     <li key={row.category} className="flex items-center justify-between gap-4 p-4">
                       <div className="min-w-0">
                         <p className="truncate text-body font-semibold">{row.category}</p>
-                        <p className="text-caption text-secondary">{row.percent}% расходов</p>
+                        <p className="text-caption text-secondary">{row.percent === 0 ? "меньше 1%" : `${row.percent}%`} расходов</p>
                       </div>
                       <p className="shrink-0 text-body font-semibold whitespace-nowrap text-danger">
                         {formatRub(-row.kopecks)}

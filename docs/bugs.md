@@ -22,8 +22,9 @@ components/operation-form.tsx (новый необязательный prop ад
 
 **Проверка до и после**
 - Тест: tests/e2e/operations.spec.ts, «отмена изменения возвращает в месяц операции» (критерий AC-6 в docs/acceptance.md).
-- До фикса: тест закоммичен отдельно и падает — `Expected pattern: /\/\?month=2026-11$/`, `Received string: "http://127.0.0.1:3100/"`. Красный прогон CI на этом коммите.
-- После фикса: тот же тест и весь набор зелёные локально и в CI.
+- До фикса: тест закоммичен отдельно и падает — `Expected pattern: /\/\?month=2026-11$/`, `Received string: "http://127.0.0.1:3100/"`. Красный прогон CI на коммите 6af2a0d: https://github.com/agapovajane-arch/idontknownothing/actions/runs/48145046796
+- После фикса (f78d935) тест проходит. Первый прогон CI на фиксе упал на другом тесте: push и pull_request шли одновременно под одним аккаунтом и сбивали друг другу итог месяца. Это починено отдельным коммитом — ключевой сценарий теперь работает в случайном месяце.
+- Зелёный прогон CI: https://github.com/agapovajane-arch/idontknownothing/actions/runs/48146346198 — все e2e и unit, превью Vercel в pull request собрано.
 
 **Ветка / PR**
-Ветка `fix/cancel-returns-to-month`: первый коммит — тест (красный CI), второй — фикс (зелёный CI). Влито через pull request в main.
+Ветка `fix/cancel-returns-to-month`: первый коммит — тест (красный CI), второй — фикс, третий — изоляция теста от параллельных прогонов (зелёный CI). Pull request: https://github.com/agapovajane-arch/idontknownothing/pull/1

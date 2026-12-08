@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { toUserMessage } from "@/lib/db-errors";
+import { logDbError, toUserMessage } from "@/lib/db-errors";
 import { validateOperation, type FieldErrors } from "@/lib/operation-input";
 import { createClient } from "@/lib/supabase/server";
 
@@ -46,6 +46,7 @@ export async function createOperation(
   const supabase = await createClient();
   if (!supabase) return { serverError: toUserMessage({ message: "network" }), values: valuesOf(form) };
   const { error } = await supabase.from("operations").insert(checked.input);
+  if (error) logDbError("createOperation", error);
   if (error) return { serverError: toUserMessage(error), values: valuesOf(form) };
 
   revalidatePath("/", "layout");
@@ -69,6 +70,7 @@ export async function updateOperation(
     .update(checked.input)
     .eq("id", id)
     .select("id");
+  if (error) logDbError("updateOperation", error);
   if (error) return { serverError: toUserMessage(error), values: valuesOf(form) };
   if (!data || data.length === 0) {
     return { serverError: toUserMessage({ code: "PGRST116" }), values: valuesOf(form) };
@@ -87,6 +89,7 @@ export async function deleteOperation(id: string, _prev: DeleteState): Promise<D
   const supabase = await createClient();
   if (!supabase) return { serverError: toUserMessage({ message: "network" }) };
   const { data, error } = await supabase.from("operations").delete().eq("id", id).select("date");
+  if (error) logDbError("deleteOperation", error);
   if (error) return { serverError: toUserMessage(error) };
   if (!data || data.length === 0) return { serverError: toUserMessage({ code: "PGRST116" }) };
 

@@ -44,6 +44,14 @@ export function toUserMessage(error: DbErrorLike | null | undefined): string {
   return "Сервер не смог выполнить запрос. Попробуйте ещё раз через минуту.";
 }
 
+/**
+ * Пишет ошибку базы в лог сервера (на проде — Vercel → Logs) с местом, где она случилась.
+ * Только код и текст ошибки Postgres/PostgREST — без сумм, комментариев и email пользователя.
+ */
+export function logDbError(where: string, error: DbErrorLike): void {
+  console.error(`[kopilka] ${where} failed: code=${error.code ?? "-"} message=${error.message ?? "-"}`);
+}
+
 /** Ошибки входа и регистрации Supabase Auth. */
 export function toAuthMessage(error: DbErrorLike | null | undefined): string {
   const code = error?.code ?? "";

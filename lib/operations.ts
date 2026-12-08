@@ -1,7 +1,7 @@
 import type { Operation, OperationType } from "@/lib/money";
 import type { MonthRange } from "@/lib/month";
 import { createClient } from "@/lib/supabase/server";
-import type { DbErrorLike } from "@/lib/db-errors";
+import { logDbError, type DbErrorLike } from "@/lib/db-errors";
 
 export interface Category {
   id: string;
@@ -54,7 +54,10 @@ export async function listOperations(month: MonthRange): Promise<Result<StoredOp
     .order("date", { ascending: false })
     .order("created_at", { ascending: false })
     .returns<OperationRow[]>();
-  if (error) return { data: null, error };
+  if (error) {
+    logDbError("listOperations", error);
+    return { data: null, error };
+  }
   return { data: data.map(toOperation), error: null };
 }
 
@@ -66,7 +69,10 @@ export async function getOperation(id: string): Promise<Result<StoredOperation |
     .select(SELECT)
     .eq("id", id)
     .maybeSingle<OperationRow>();
-  if (error) return { data: null, error };
+  if (error) {
+    logDbError("getOperation", error);
+    return { data: null, error };
+  }
   return { data: data ? toOperation(data) : null, error: null };
 }
 
@@ -78,6 +84,9 @@ export async function listCategories(): Promise<Result<Category[]>> {
     .select("id, name, kind")
     .order("name")
     .returns<Category[]>();
-  if (error) return { data: null, error };
+  if (error) {
+    logDbError("listCategories", error);
+    return { data: null, error };
+  }
   return { data, error: null };
 }

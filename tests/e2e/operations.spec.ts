@@ -106,3 +106,27 @@ test("дата в будущем — база отклоняет, форма с�
   await page.goto(`/?month=${monthRange(shiftDate(todayMoscow(), 2).slice(0, 7)).key}`);
   await expect(page.getByText(comment)).toHaveCount(0);
 });
+
+// AC-6 и docs/bugs.md: «Отмена» в форме изменения должна вернуть в месяц, из которого пришли.
+test("отмена изменения возвращает в месяц операции", async ({ page }) => {
+  const comment = tag();
+  const prev = monthRange(month.prev);
+  await page.goto("/operations/new");
+  await page.getByLabel("Сумма, ₽").fill("10");
+  await page.getByLabel("Дата", { exact: true }).fill(`${prev.key}-15`);
+  await page.getByLabel("Комментарий (необязательно)").fill(comment);
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(saved(page, "Операция добавлена")).toBeVisible();
+
+  try {
+    await expect(page).toHaveURL(new RegExp(`month=${prev.key}`));
+    await page.getByRole("link", { name: /^Изменить:/ }).filter({ hasText: comment }).click();
+    await expect(page.getByRole("heading", { name: "Изменить операцию" })).toBeVisible();
+    await page.getByRole("link", { name: "Отмена" }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/\\?month=${prev.key}$`));
+    await expect(page.getByText(prev.label)).toBeVisible();
+  } finally {
+    await deleteByComment(page, comment, prev.key);
+  }
+});

@@ -18,8 +18,10 @@ export async function GET() {
 async function supabaseStatus(): Promise<string> {
   const config = supabaseConfig();
   if (!config) return "не настроено: переменные пустые или неверного формата (подробности в логах сервера)";
-  if (!new URL(config.url).hostname.endsWith(".supabase.co")) {
-    return "адрес не похож на API Supabase: нужен Project URL вида https://<проект>.supabase.co, а не ссылка на панель";
+  const parsed = new URL(config.url);
+  if (!parsed.hostname.endsWith(".supabase.co")) {
+    // Хост проекта публичный (он и так уходит в браузер), его можно показать для диагностики.
+    return `адрес не похож на API Supabase: хост «${parsed.hostname}», путь «${parsed.pathname}». Нужен Project URL вида https://<проект>.supabase.co`;
   }
   try {
     const res = await fetch(`${config.url}/auth/v1/settings`, {

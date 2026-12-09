@@ -1,6 +1,8 @@
-# Стартовый проект · Техническая грамотность
+# Копилка
 
-Это содержимое GitHub template для индивидуального проекта по силлабусу. Работает без базы и ключей. Здесь намеренно нет готовой фичи, авторизации и LLM: их вы создаёте на занятиях.
+Личный трекер доходов и расходов: вручную записываешь покупки и поступления и сразу видишь итог месяца и расходы по категориям. Продукт — [PRODUCT.md](PRODUCT.md), правила для агента — [CLAUDE.md](CLAUDE.md), журнал решений — [DECISIONS.md](DECISIONS.md), дизайн — [DESIGN.md](DESIGN.md).
+
+Прод: https://idontknownothing.vercel.app
 
 ## Экраны и состояния «Копилки»
 
@@ -22,60 +24,82 @@
 
 Дизайн-система: UI-kit в Figma и правила лежат в [DESIGN.md](DESIGN.md), токены — в `app/globals.css`.
 
-## Первые пять минут
-Node 24 LTS и git. Нажмите Use this template → создайте свой репозиторий. Склонируйте его, перейдите в папку:
+## Установка и запуск
 
-```text
-npm ci
-npm run dev
-```
+Нужны git и **Node 24** (версия в `.nvmrc`; проверить — `node -v` показывает `v24.x.x`, иначе `nvm install && nvm use`).
 
-### Запуск этого репозитория с нуля (проверено на macOS)
-Нужны git и **Node 24** — версия записана в `.nvmrc`, а `package.json` требует `>=24 <25`. Проверить: `node -v` должен показать `v24.x.x`.
+### 1. Код и зависимости
 
-Если стоит другая версия Node, поставьте 24 через nvm (https://github.com/nvm-sh/nvm) и включите её в папке проекта:
-
-```text
-nvm install
-nvm use
-```
-
-На Node 26 проект тоже собирается и запускается, но `npm ci` пишет предупреждение `EBADENGINE`, его можно игнорировать.
-
-Команды запуска:
-
-```text
+```bash
 git clone https://github.com/agapovajane-arch/idontknownothing.git
 cd idontknownothing
 npm ci
+npx playwright install chromium
+```
+
+### 2. База в Supabase
+
+1. Создать проект на https://supabase.com (бесплатный тариф подходит). Пароль базы сохранить — он понадобится один раз.
+2. Применить миграции из `supabase/migrations` — таблицы, RLS, роли и справочник категорий:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <ref проекта>
+   npx supabase db push
+   ```
+   `link` спросит пароль базы. Если сеть блокирует порт 5432, работает пулер на 6543: `npx supabase db push --db-url "postgresql://postgres.<ref>:<пароль>@<host пулера>:6543/postgres"` (адрес пулера — Project Settings → Database → Connection string).
+3. Authentication → Sign In / Providers → Email: **Enable Email provider** включён, **Confirm email** выключен (иначе встроенная почта Supabase упирается в лимит писем).
+4. Завести тестовых пользователей: Authentication → Users → Add user → Create new user, галочка **Auto Confirm User**. Нужны три: A и B (обычные), третий — администратор.
+5. Назначить администратора в SQL Editor:
+   ```sql
+   update public.profiles set role = 'admin' where email = '<email администратора>';
+   ```
+   Через приложение и API роль поменять нельзя — так и задумано (docs/security.md).
+
+### 3. Переменные окружения
+
+Скопировать `.env.example` в `.env.local` (он в `.gitignore`) и вписать значения своего проекта: Project Settings → API Keys.
+
+| Переменная | Кто читает | Что это |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | приложение (`lib/supabase/config.ts`) | адрес проекта Supabase, попадает в браузер |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | приложение (`lib/supabase/config.ts`) | publishable key `sb_publishable_…`, попадает в браузер |
+| `TEST_USER_A_EMAIL`, `TEST_USER_A_PASSWORD` | e2e-тесты, `scripts/security-check.mjs` | тестовый пользователь A (роль user) |
+| `TEST_USER_B_EMAIL`, `TEST_USER_B_PASSWORD` | `scripts/security-check.mjs` | тестовый пользователь B (роль user) |
+| `TEST_USER_ADMIN_EMAIL`, `TEST_USER_ADMIN_PASSWORD` | `scripts/security-check.mjs` | тестовый администратор |
+
+Значений в репозитории нет. Secret key (`sb_secret_…`) приложению не нужен и не должен попадать ни в код, ни в переменные с `NEXT_PUBLIC_`. Тестовые переменные необязательны: если их нет, `security-check.mjs` спросит email и пароли при запуске. В Vercel (Settings → Environment Variables, Production и Preview) нужны только две `NEXT_PUBLIC_…`; в GitHub Actions (Settings → Secrets) — обе `NEXT_PUBLIC_…` и `TEST_USER_A_…` для e2e.
+
+### 4. Запуск
+
+```bash
 npm run dev
 ```
 
-Откройте http://localhost:3000. Без `.env.local` приложение запускается, но все экраны, кроме входа, недоступны: нужны адрес и publishable key Supabase (см. `.env.example`). Если порт 3000 занят, Next.js сам предложит 3001 — адрес будет в терминале.
+Откройте http://localhost:3000 — без входа откроется `/login`. Проверить, что переменные подошли: http://localhost:3000/api/health должен ответить `"supabase":"ok"`; иначе там написано, что не так (переменная не задана, адрес не похож на API Supabase, ключ не подошёл), — значения при этом не показываются. Ошибки базы пишутся в лог сервера с меткой `[kopilka]`. Сборка как на проде: `npm run build`, затем `npm run start`.
 
-После `npm run build` git может показать изменённый `next-env.d.ts` — это служебный файл Next.js, его не коммитят: `git checkout next-env.d.ts`.
+## Тесты и проверки
 
-Откройте адрес из терминала (обычно http://localhost:3000). PowerShell: при блокировке npm.ps1 используйте npm.cmd. Для Git откройте второй терминал. Измените заголовок в app/page.tsx и цвет --color-primary в app/globals.css руками.
-
-## Проверки
-```text
-npm run typecheck
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
+```bash
+npm run typecheck   # TypeScript
+npm test            # Vitest: tests/unit
+npm run build       # сборка
+npm run test:e2e    # Playwright: tests/e2e, нужен TEST_USER_A_* в .env.local
+node scripts/security-check.mjs > docs/security-check-output.md   # запросы в обход интерфейса
+gitleaks git --redact .   # секреты в истории (brew install gitleaks)
 ```
 
-CI запускает эти же проверки на push/PR. E2E поднимает свой сервер на 3100. Smoke-тест — пример инструмента, не закрывает будущий сценарий КТ-4.
+E2E поднимает свой сервер на порту 3100 и проходит ключевой сценарий из [docs/acceptance.md](docs/acceptance.md) под тестовым аккаунтом в живой базе: каждый прогон работает в случайном месяце 2001–2020 и в конце удаляет созданное. CI (`.github/workflows/ci.yml`) запускает typecheck, unit, build и e2e на каждый push и pull request.
+
+После `npm run build` git может показать изменённый `next-env.d.ts` — это служебный файл Next.js: `git checkout next-env.d.ts`.
 
 ## Карта
-- app/page.tsx — старт; app/api/health/route.ts — серверный маршрут для Network.
-- components/course-card.tsx — компонент с props для МЗ-2, не button.tsx.
-- components/ui/button.tsx — локальная адаптация shadcn/ui на Radix с asChild.
-- app/globals.css — токены Tailwind 4 через @theme.
-- PRODUCT.md, CLAUDE.md, DESIGN.md, DECISIONS.md — заполнить под свой продукт.
-- tests/unit и tests/e2e, .github/workflows/ci.yml — работающие примеры проверок.
-- docs и supabase/migrations — заготовки следующей работы.
+- `app/` — экраны: `page.tsx` (операции за месяц), `operations/new`, `operations/[id]/edit`, `summary`, `admin`, `login`; `operations/actions.ts` и `login/actions.ts` — server actions; `api/health` — проверочный маршрут.
+- `components/` — форма операции, строка списка, итог месяца, шапка; `components/ui/button.tsx` — shadcn/ui на Radix.
+- `lib/` — `money.ts` (копейки и форматирование), `operation-input.ts` (проверка формы), `operations.ts` (запросы к базе), `db-errors.ts` (ошибки на языке интерфейса), `supabase/` (клиент), `auth.ts`.
+- `proxy.ts` — без сессии пускает только на `/login` и `/api/health`.
+- `supabase/migrations/` — схема, RLS, триггеры; описание — `docs/schema.md`.
+- `docs/` — acceptance criteria, журнал бага, безопасность, скриншоты отката и мониторинга; `scripts/security-check.mjs` — проверка доступа.
+- `tests/unit`, `tests/e2e`, `.github/workflows/ci.yml` — проверки.
 
 ## Путь по курсу
 Пара 1: запуск и PRODUCT. Пара 2: свои правила, спецификация/план/фича/коммит, git revert и решения. Пары 3–4: экраны и свой UI-kit. Пары 5–6: схема, CRUD, роли, RLS, аудит. Пары 7–8: сценарные тесты, PR, деплой/откат/мониторинг. Пары 9–10: LLM/evals и передача.

@@ -12,11 +12,18 @@
 - База и вход: Supabase (Postgres + Auth), @supabase/supabase-js 2.80, @supabase/ssr 0.12, Supabase CLI 3.5 (devDependency). Схема — supabase/migrations, описание — docs/schema.md.
 
 ## Команды
-- Новая миграция: `npx supabase migration new <имя>`; применить к базе: `npx supabase db push` (только после одобрения, см. «Ограничения агента»)
+Скрипты из package.json (других `npm run …` нет):
+- `npm run dev` — сервер разработки → http://localhost:3000
+- `npm run build` — сборка как на проде; `npm run start` — запуск собранного
+- `npm run typecheck` — проверка типов (tsc --noEmit)
+- `npm test` — unit-тесты Vitest (tests/unit); `npm run test:watch` — то же в режиме наблюдения
+- `npm run test:e2e` — Playwright (tests/e2e); один раз перед этим `npx playwright install chromium`
+
+Прочее:
 - Установка: `npm ci`
-- Запуск: `npm run dev` → http://localhost:3000
-- Проверки перед коммитом: `npm run typecheck`, `npm test`, `npm run build`
-- E2E: `npx playwright install chromium`, затем `npm run test:e2e`
+- Проверки перед коммитом: `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`
+- Новая миграция: `npx supabase migration new <имя>`; применить к базе: `npx supabase db push` (только после одобрения, см. «Ограничения агента»)
+- Проверка доступа: `node scripts/security-check.mjs > docs/security-check-output.md`; секреты в истории: `gitleaks git --redact .`
 
 ## Как работать
 1. Сначала спецификация в docs/specs/<фича>.md по шаблону docs/specs/feature-template.md.

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, type FormEvent } from "react";
+import { useActionState, useRef, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import type { OperationFormState } from "@/app/operations/actions";
+import { suggestCategoryAction } from "@/app/operations/suggest";
 import type { OperationType } from "@/lib/money";
 import { validateOperation, type FieldErrors } from "@/lib/operation-input";
 import type { Category } from "@/lib/operations";
@@ -17,16 +18,62 @@ interface OperationFormProps {
   submitLabel: string;
   /** Куда ведёт «Отмена»: в форме изменения — в месяц операции, по умолчанию — на главный. */
   cancelHref?: string;
+  /** Состояние подсказки из адреса ?llm=…, чтобы показать его без обращения к модели (как экраны в КТ-2). */
+  llmDemo?: LlmDemo;
 }
 
+export type LlmDemo = "loading" | "error" | "timeout" | "empty" | "none";
+
+type LlmState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "ok"; category: string }
+  | { kind: "none" | "empty" | "error" | "timeout" };
+
+const LLM_TEXT: Record<"none" | "empty" | "error" | "timeout", string> = {
+  empty: "Сначала напишите комментарий — по нему подбирается категория.",
+  none: "Не получилось подобрать категорию — выберите сами.",
+  error: "Сервис подсказок сейчас недоступен. Выберите категорию сами — сохранить можно и без подсказки.",
+  timeout: "Подсказка не пришла за 8 секунд. Выберите категорию сами или попробуйте ещё раз.",
+};
+
 /** Форма операции. Проверяет поля в браузере, server action проверяет их ещё раз, база — третий раз. */
-export function OperationForm({ action, categories, initial, submitLabel, cancelHref = "/" }: OperationFormProps) {
+export function OperationForm({ action, categories, initial, submitLabel, cancelHref = "/", llmDemo }: OperationFormProps) {
   const [state, formAction, pending] = useActionState(action, {});
   const [clientErrors, setClientErrors] = useState<FieldErrors | null>(null);
   const values = { ...initial, ...state.values };
   const [type, setType] = useState<OperationType>(values.type === "income" ? "income" : "expense");
   const errors = clientErrors ?? state.fieldErrors ?? {};
   const options = categories.filter((c) => c.kind === type);
+  const commentRef = useRef<HTMLInputElement>(null);
+  const [suggestedId, setSuggestedId] = useState<string | null>(null);
+  const [llm, setLlm] = useState<LlmState>(llmDemo ? { kind: llmDemo } : { kind: "idle" });
+  const [suggesting, startSuggest] = useTransition();
+  const llmBusy = suggesting || llm.kind === "loading";
+  const selectedCategory =
+    suggestedId && options.some((c) => c.id === suggestedId)
+      ? suggestedId
+      : options.some((c) => c.id === values.category)
+        ? values.category
+        : options[0]?.id;
+
+  function suggest() {
+    const comment = commentRef.current?.value ?? "";
+    setLlm({ kind: "loading" });
+    startSuggest(async () => {
+      try {
+        const result = await suggestCategoryAction(type, comment);
+        if (result.status === "ok" && result.categoryId) {
+          setSuggestedId(result.categoryId);
+          setLlm({ kind: "ok", category: result.category });
+        } else {
+          setLlm({ kind: result.status === "ok" ? "none" : result.status });
+        }
+      } catch {
+        setLlm({ kind: "error" });
+      }
+    });
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget);
@@ -99,8 +146,8 @@ export function OperationForm({ action, categories, initial, submitLabel, cancel
           <select
             id="category"
             name="category"
-            key={type}
-            defaultValue={options.some((c) => c.id === values.category) ? values.category : options[0]?.id}
+            key={`${type}-${suggestedId ?? ""}`}
+            defaultValue={selectedCategory}
             aria-invalid={errors.category ? true : undefined}
             className="text-body aria-[invalid=true]:border-danger"
           >
@@ -125,6 +172,7 @@ export function OperationForm({ action, categories, initial, submitLabel, cancel
 
       <Field id="comment" label="Комментарий (необязательно)" error={errors.comment}>
         <input
+          ref={commentRef}
           id="comment"
           name="comment"
           placeholder="Например, Пятёрочка, молоко"
@@ -133,6 +181,30 @@ export function OperationForm({ action, categories, initial, submitLabel, cancel
           className="text-body aria-[invalid=true]:border-danger"
         />
       </Field>
+
+      <div className="flex flex-col gap-2 rounded-control bg-muted p-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-caption text-secondary">Категорию может подсказать модель по комментарию — вы её подтверждаете.</p>
+          <Button type="button" variant="outline" onClick={suggest} disabled={llmBusy}>
+            {llmBusy ? "Подбираем…" : "Подсказать категорию"}
+          </Button>
+        </div>
+        {llmBusy && (
+          <p aria-live="polite" className="text-caption text-secondary">
+            Спрашиваем модель, обычно это меньше секунды…
+          </p>
+        )}
+        {!llmBusy && llm.kind === "ok" && (
+          <p aria-live="polite" className="text-caption text-success">
+            Подсказка: {llm.category} — выбрано в поле «Категория», можно поменять.
+          </p>
+        )}
+        {!llmBusy && (llm.kind === "none" || llm.kind === "empty" || llm.kind === "error" || llm.kind === "timeout") && (
+          <p aria-live="polite" className={llm.kind === "error" || llm.kind === "timeout" ? "text-caption text-danger" : "text-caption text-secondary"}>
+            {LLM_TEXT[llm.kind]}
+          </p>
+        )}
+      </div>
 
       <div className="flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">
         <Button asChild variant="outline">

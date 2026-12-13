@@ -1,5 +1,5 @@
 import { AppHeader } from "@/components/app-header";
-import { OperationForm } from "@/components/operation-form";
+import { OperationForm, type LlmDemo } from "@/components/operation-form";
 import { StateMessage } from "@/components/states";
 import { createOperation } from "@/app/operations/actions";
 import { requireUser } from "@/lib/auth";
@@ -8,7 +8,20 @@ import { todayMoscow } from "@/lib/month";
 import { listCategories } from "@/lib/operations";
 
 /** Экран «Новая операция»: форма создания, запись в Supabase через server action. */
-export default async function NewOperationPage() {
+const LLM_DEMO: LlmDemo[] = ["loading", "error", "timeout", "empty", "none"];
+
+/** ?llm=loading|error|timeout|empty|none — состояние подсказки без обращения к модели. */
+function llmDemoFrom(value: string | string[] | undefined): LlmDemo | undefined {
+  const v = Array.isArray(value) ? value[0] : value;
+  return LLM_DEMO.find((state) => state === v);
+}
+
+export default async function NewOperationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const llmDemo = llmDemoFrom((await searchParams).llm);
   const user = await requireUser();
   const { data: categories, error } = await listCategories();
 
@@ -25,6 +38,7 @@ export default async function NewOperationPage() {
               categories={categories}
               initial={{ amount: "", type: "expense", category: "", date: todayMoscow(), comment: "" }}
               submitLabel="Сохранить"
+              llmDemo={llmDemo}
             />
           ) : (
             <StateMessage

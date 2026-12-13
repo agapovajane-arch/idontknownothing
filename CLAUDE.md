@@ -9,6 +9,7 @@
 - Тесты: Vitest 4 (tests/unit), Playwright 1.56 (tests/e2e)
 - Node 24 LTS (.nvmrc). Точные версии пакетов фиксирует package-lock.json.
 
+- LLM: OpenRouter (формат OpenAI chat completions) через fetch, без SDK; модель — `OPENROUTER_MODEL`, сейчас deepseek/deepseek-v4.1-flash-1017. Код — lib/llm/category.ts, вызов — app/operations/suggest.ts.
 - База и вход: Supabase (Postgres + Auth), @supabase/supabase-js 2.80, @supabase/ssr 0.12, Supabase CLI 3.5 (devDependency). Схема — supabase/migrations, описание — docs/schema.md.
 
 ## Команды
@@ -17,7 +18,8 @@
 - `npm run build` — сборка как на проде; `npm run start` — запуск собранного
 - `npm run typecheck` — проверка типов (tsc --noEmit)
 - `npm test` — unit-тесты Vitest (tests/unit); `npm run test:watch` — то же в режиме наблюдения
-- `npm run test:e2e` — Playwright (tests/e2e); один раз перед этим `npx playwright install chromium`
+- `npm run test:e2e` — Playwright (tests/e2e); один раз перед этим `npx playwright install chromium`; модель в e2e не вызывается (LLM_MODE=fixture)
+- `npm run eval:llm` — прогон тест-набора LLM-подсказки docs/llm-evals.md через настоящую модель (нужны OPENROUTER_API_KEY и OPENROUTER_MODEL)
 
 Прочее:
 - Установка: `npm ci`
@@ -68,4 +70,5 @@
 **Какие данные нельзя отправлять в модель:**
 - содержимое `.env*`, ключи Supabase, пароль базы, токены пользователей (`access_token`, `refresh_token`, cookies `sb-…`) — агент их не читает, не выводит и не вставляет в команды; в отчётах токены заменяются на `<TOKEN_A>`;
 - строки таблиц с пользовательскими данными (`operations`, `profiles`): суммы, комментарии, email реальных пользователей. Агенту можно смотреть схему, политики, планы запросов и логи ошибок, но не делать выборки из этих таблиц. Для проверок — только тестовые аккаунты и тестовые данные;
+- в LLM-подсказку из приложения уходят только комментарий, тип операции и названия категорий — без сумм, дат, email и других операций; ответ модели показывается, только если это название из справочника;
 - Supabase MCP, если подключён, — только в режиме read-only и без `execute_sql` по таблицам с пользовательскими данными.

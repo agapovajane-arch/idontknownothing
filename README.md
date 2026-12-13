@@ -19,6 +19,7 @@
 | Новая / изменить / удалить | успех | после сохранения | возврат к списку с сообщением «Операция добавлена / изменена / удалена» |
 | Сводка | успех / пусто / ошибка | `/summary` | итог и расходы по категориям из базы |
 | Админка | только admin | `/admin` | email, роль и число операций каждого пользователя, без сумм; обычному пользователю — «Раздел только для администратора» |
+| Подсказка категории (LLM) | ожидание / ошибка / таймаут | `/operations/new?llm=loading`, `?llm=error`, `?llm=timeout` | «Подбираем…» и неактивная кнопка; «Сервис подсказок сейчас недоступен…»; «Подсказка не пришла за 8 секунд…» — без обращения к модели |
 
 Для запуска с базой скопируйте `.env.example` в `.env.local` и заполните адрес и publishable key проекта Supabase.
 
@@ -66,8 +67,10 @@ npx playwright install chromium
 | `TEST_USER_A_EMAIL`, `TEST_USER_A_PASSWORD` | e2e-тесты, `scripts/security-check.mjs` | тестовый пользователь A (роль user) |
 | `TEST_USER_B_EMAIL`, `TEST_USER_B_PASSWORD` | `scripts/security-check.mjs` | тестовый пользователь B (роль user) |
 | `TEST_USER_ADMIN_EMAIL`, `TEST_USER_ADMIN_PASSWORD` | `scripts/security-check.mjs` | тестовый администратор |
+| `OPENROUTER_API_KEY` | сервер (`app/operations/suggest.ts`), `npm run eval:llm` | ключ OpenRouter для подсказки категории, **секрет**, только на сервере |
+| `OPENROUTER_MODEL` | там же | идентификатор модели, например `deepseek/deepseek-v4.1-flash-1017` |
 
-Значений в репозитории нет. Secret key (`sb_secret_…`) приложению не нужен и не должен попадать ни в код, ни в переменные с `NEXT_PUBLIC_`. Тестовые переменные необязательны: если их нет, `security-check.mjs` спросит email и пароли при запуске. В Vercel (Settings → Environment Variables, Production и Preview) нужны только две `NEXT_PUBLIC_…`; в GitHub Actions (Settings → Secrets) — обе `NEXT_PUBLIC_…` и `TEST_USER_A_…` для e2e.
+Значений в репозитории нет. Secret key (`sb_secret_…`) приложению не нужен и не должен попадать ни в код, ни в переменные с `NEXT_PUBLIC_`. Тестовые переменные необязательны: если их нет, `security-check.mjs` спросит email и пароли при запуске. В Vercel (Settings → Environment Variables, Production и Preview) нужны две `NEXT_PUBLIC_…` и две `OPENROUTER_…` (без них приложение работает, но кнопка «Подсказать категорию» пишет, что сервис подсказок недоступен); в GitHub Actions (Settings → Secrets) — обе `NEXT_PUBLIC_…` и `TEST_USER_A_…` для e2e.
 
 ### 4. Запуск
 

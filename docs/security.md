@@ -55,9 +55,11 @@
 
 ## Секреты
 
-**Аудит полной истории.** `gitleaks git --redact --report-format json --report-path docs/gitleaks-report.json .` (gitleaks 8.30.1): 20 коммитов, **утечек не найдено**, отчёт — [gitleaks-report.json](gitleaks-report.json) (пустой массив). Дополнительно `git log -p --all -S sb_secret_` находит только текст правила в CLAUDE.md, самого ключа в истории нет.
+**Аудит полной истории.** `gitleaks git --redact --report-format json --report-path docs/gitleaks-report.json .` (gitleaks 8.30.1): повторён 13 декабря на 39 коммитах, **настоящих утечек нет**, отчёт — [gitleaks-report.json](gitleaks-report.json) (пустой массив). Дополнительно `git log -p --all -S sb_secret_` находит только текст правила в CLAUDE.md, самого ключа в истории нет.
 
-**Рабочая папка.** `gitleaks dir --redact .` находит 36 совпадений, все в файлах, которые git не отслеживает: 35 в `.next/` (сборка, куда Next.js вшивает publishable key — он и должен быть в браузере) и 1 в `.env.local`. Оба пути в `.gitignore` (`.next/`, `.env*`, исключение `!.env.example`), проверено `git check-ignore`. `.gitleaksignore` не понадобился: ложных срабатываний в истории нет.
+**Рабочая папка.** `gitleaks dir --redact .` находит 36 совпадений, все в файлах, которые git не отслеживает: 35 в `.next/` (сборка, куда Next.js вшивает publishable key — он и должен быть в браузере) и 1 в `.env.local`. Оба пути в `.gitignore` (`.next/`, `.env*`, исключение `!.env.example`), проверено `git check-ignore`. **Ложное срабатывание.** С коммита e236db2 правило `generic-api-key` находит строку `KEY_OK = "sb_publishable_abc123-XYZ"` в tests/unit/config.test.ts — это выдуманный ключ для проверки формата переменных, а не ключ проекта, перевыпускать нечего. Он внесён в `.gitleaksignore` по fingerprint с пояснением; после этого `gitleaks git --redact .` — no leaks found.
+
+**Ключ модели.** `OPENROUTER_API_KEY` читается только в серверном коде (app/operations/suggest.ts), без префикса `NEXT_PUBLIC_`; поиск `OPENROUTER`, `sk-or-` и `openrouter.ai` по клиентской сборке .next/static пуст.
 
 **Что попадает в браузер.** В коде есть только две переменные с `NEXT_PUBLIC_`: `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — обе публичные по замыслу Supabase, защита данных держится на RLS. Secret key (`sb_secret_…` / `service_role`) приложение не использует вообще.
 

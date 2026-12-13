@@ -1,0 +1,4 @@
+# Ложное срабатывание: выдуманный ключ "sb_publishable_abc123-XYZ" в unit-тесте проверки формата
+# переменных Supabase (tests/unit/config.test.ts). Это не настоящий ключ ни одного проекта,
+# перевыпускать нечего. Разбор — docs/security.md, раздел «Секреты».
+e236db2973b8d66530fc89a316f5ffebe649d9d3:tests/unit/config.test.ts:generic-api-key:5

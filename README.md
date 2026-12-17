@@ -45,9 +45,13 @@ npx playwright install chromium
    ```bash
    npx supabase login
    npx supabase link --project-ref <ref проекта>
-   npx supabase db push
+   npx supabase db push --remote
    ```
-   `link` спросит пароль базы. Если сеть блокирует порт 5432, работает пулер на 6543: `npx supabase db push --db-url "postgresql://postgres.<ref>:<пароль>@<host пулера>:6543/postgres"` (адрес пулера — Project Settings → Database → Connection string).
+   Флаг `--remote` обязателен: Supabase CLI 3.x без него применяет миграции к локальной базе в Docker и падает с `ECONNREFUSED 127.0.0.1:54322`. Если `db push --remote` висит на «Initialising login role...» дольше минуты — сеть блокирует прямой порт базы; тогда через пулер на 6543:
+   ```bash
+   npx supabase db push --db-url 'postgresql://postgres.<ref>:<пароль>@<host пулера>:6543/postgres'
+   ```
+   Строку пулера брать в проекте: кнопка **Connect** → вкладка **Direct** → Method **Transaction pooler**, вместо `[YOUR-PASSWORD]` вписать пароль базы. Кавычки — одинарные: в двойных zsh ломается на `!` в пароле (`event not found`). Проверено на чистой базе 17 декабря 2026 — docs/fresh-start.md.
 3. Authentication → Sign In / Providers → Email: **Enable Email provider** включён, **Confirm email** выключен (иначе встроенная почта Supabase упирается в лимит писем).
 4. Завести тестовых пользователей: Authentication → Users → Add user → Create new user, галочка **Auto Confirm User**. Нужны три: A и B (обычные), третий — администратор.
 5. Назначить администратора в SQL Editor:
@@ -101,7 +105,7 @@ E2E поднимает свой сервер на порту 3100 и прохо�
 - `lib/` — `money.ts` (копейки и форматирование), `operation-input.ts` (проверка формы), `operations.ts` (запросы к базе), `db-errors.ts` (ошибки на языке интерфейса), `supabase/` (клиент), `auth.ts`.
 - `proxy.ts` — без сессии пускает только на `/login` и `/api/health`.
 - `supabase/migrations/` — схема, RLS, триггеры; описание — `docs/schema.md`.
-- `docs/` — acceptance criteria, журнал бага, безопасность, скриншоты отката и мониторинга; `scripts/security-check.mjs` — проверка доступа.
+- `docs/` — acceptance criteria, журнал бага, безопасность, скриншоты отката и мониторинга, `fresh-start.md` (запуск с нуля на новой базе); `docs/specs/` — спецификации и планы экранов; `scripts/security-check.mjs` — проверка доступа.
 - `tests/unit`, `tests/e2e`, `.github/workflows/ci.yml` — проверки.
 
 ## Путь по курсу

@@ -47,6 +47,9 @@ export function OperationForm({ action, categories, initial, submitLabel, cancel
   const options = categories.filter((c) => c.kind === type);
   const commentRef = useRef<HTMLInputElement>(null);
   const [suggestedId, setSuggestedId] = useState<string | null>(null);
+  // Номер успешной подсказки: меняет key списка категорий при каждом ответе,
+  // даже если модель снова посоветовала то же, а пользователь успел выбрать руками другое.
+  const [suggestRound, setSuggestRound] = useState(0);
   const [llm, setLlm] = useState<LlmState>(llmDemo ? { kind: llmDemo } : { kind: "idle" });
   const [suggesting, startSuggest] = useTransition();
   const llmBusy = suggesting || llm.kind === "loading";
@@ -65,6 +68,7 @@ export function OperationForm({ action, categories, initial, submitLabel, cancel
         const result = await suggestCategoryAction(type, comment);
         if (result.status === "ok" && result.categoryId) {
           setSuggestedId(result.categoryId);
+          setSuggestRound((n) => n + 1);
           setLlm({ kind: "ok", category: result.category });
         } else {
           setLlm({ kind: result.status === "ok" ? "none" : result.status });
@@ -146,7 +150,7 @@ export function OperationForm({ action, categories, initial, submitLabel, cancel
           <select
             id="category"
             name="category"
-            key={`${type}-${suggestedId ?? ""}`}
+            key={`${type}-${suggestRound}`}
             defaultValue={selectedCategory}
             aria-invalid={errors.category ? true : undefined}
             className="text-body aria-[invalid=true]:border-danger"

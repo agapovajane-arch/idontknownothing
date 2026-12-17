@@ -20,6 +20,21 @@ test("подсказка ставит категорию в поле, сохра
   await expect(page).toHaveURL(/\/operations\/new$/); // ничего не сохранилось само
 });
 
+test("повторная подсказка после ручного выбора снова ставит категорию", async ({ page }) => {
+  // Баг из ревью: подсказка → «Продукты», пользователь руками выбрал «Кафе»,
+  // снова «Подсказать» — в поле оставалось «Кафе», а текст говорил «выбрано Продукты».
+  await page.goto("/operations/new");
+  const category = page.getByLabel("Категория");
+  await page.getByLabel("Комментарий (необязательно)").fill("Пятёрочка, молоко");
+  await page.getByRole("button", { name: "Подсказать категорию" }).click();
+  await expect(category.locator("option:checked")).toHaveText("Продукты");
+
+  await category.selectOption({ label: "Кафе" });
+  await page.getByRole("button", { name: "Подсказать категорию" }).click();
+  await expect(page.getByText("Подсказка: Продукты")).toBeVisible();
+  await expect(category.locator("option:checked")).toHaveText("Продукты");
+});
+
 test("пустой комментарий — просьба написать комментарий", async ({ page }) => {
   await page.goto("/operations/new");
   await page.getByRole("button", { name: "Подсказать категорию" }).click();
